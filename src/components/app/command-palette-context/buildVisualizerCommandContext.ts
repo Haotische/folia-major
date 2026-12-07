@@ -27,6 +27,9 @@ export const buildVisualizerCommandContext = (
         toggleRandomVisualizerModePerSong: () => visualizer.handleToggleRandomVisualizerModePerSong(
             !useVisualizerSettingsStore.getState().randomVisualizerModePerSong,
         ),
+        toggleAiVisualizerModePerSong: () => visualizer.handleToggleAiVisualizerModePerSong(
+            !useVisualizerSettingsStore.getState().aiVisualizerModePerSong,
+        ),
         toggleGlowBlurQuantize: () => visualizer.handleToggleGlowBlurQuantize(
             !useVisualizerSettingsStore.getState().glowBlurQuantize,
         ),

@@ -9,7 +9,7 @@ import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
 import { useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
-import { useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
+import { selectEffectiveVisualizerMode, useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
 import { useStageSettingsStore } from '../../stores/useStageSettingsStore';
 import { resolveMainWindowVisualizerMode } from '../../utils/obsBrowserSource';
 import {
@@ -81,7 +81,8 @@ export const useVisualizerRendererModel = ({
     const isDaylight = useThemeSettingsStore(state => state.isDaylight);
     const staticMode = useThemeSettingsStore(state => state.staticMode);
     const alwaysShowPlayerBackButton = usePlayerChromeSettingsStore(state => state.alwaysShowPlayerBackButton);
-    const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
+    // The effective style: the current song's AI-picked style while one is applied, else the user's own.
+    const visualizerMode = useVisualizerSettingsStore(selectEffectiveVisualizerMode);
     const obsKeepMainWindowAnimation = useStageSettingsStore(state => state.obsKeepMainWindowAnimation);
     const visualizerOpacity = useVisualizerSettingsStore(state => state.visualizerOpacity);
     const disableGeometricBackground = useVisualizerSettingsStore(state => state.disableVisualizerGeometricBackground);

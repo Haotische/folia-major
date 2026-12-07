@@ -35,6 +35,7 @@ export const buildSyncedVisualSettings = (state: SyncableSettingsState): SyncedV
     visualizerMode: state.visualizerMode,
     randomVisualizerModePerSong: state.randomVisualizerModePerSong,
     randomVisualizerModes: state.randomVisualizerModes,
+    aiVisualizerModePerSong: state.aiVisualizerModePerSong,
     visualizerBackgroundMode: state.visualizerBackgroundMode,
     backgroundOpacity: state.backgroundOpacity,
     visualizerOpacity: state.visualizerOpacity,
@@ -102,6 +103,7 @@ export const applySyncedVisualSettings = (
     if (settings.visualizerMode !== undefined) state.handleSetVisualizerMode(settings.visualizerMode, { preserveRandom: true });
     if (settings.randomVisualizerModes !== undefined) state.handleSetRandomVisualizerModes(settings.randomVisualizerModes);
     if (settings.randomVisualizerModePerSong !== undefined) state.handleToggleRandomVisualizerModePerSong(Boolean(settings.randomVisualizerModePerSong));
+    if (settings.aiVisualizerModePerSong !== undefined) state.handleToggleAiVisualizerModePerSong(settings.aiVisualizerModePerSong);
     if (settings.visualizerBackgroundMode === null) {
         state.handleResetVisualizerBackgroundMode();
     } else if (settings.visualizerBackgroundMode !== undefined) {

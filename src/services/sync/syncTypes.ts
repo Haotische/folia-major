@@ -29,6 +29,7 @@ export type SyncedVisualSettings = {
     visualizerMode?: VisualizerMode;
     randomVisualizerModePerSong?: boolean;
     randomVisualizerModes?: VisualizerMode[];
+    aiVisualizerModePerSong?: boolean;
     visualizerBackgroundMode?: VisualizerBackgroundMode | null;
     backgroundOpacity?: number;
     visualizerOpacity?: number;

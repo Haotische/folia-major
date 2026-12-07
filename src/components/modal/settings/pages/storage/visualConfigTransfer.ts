@@ -138,6 +138,9 @@ export const applyImportedConfig = (config: any, keys: string[], theme: ConfigTh
     if (has('randomVisualizerModePerSong')) {
         storeVisualizer.handleToggleRandomVisualizerModePerSong(Boolean(config.randomVisualizerModePerSong));
     }
+    if (has('aiVisualizerModePerSong')) {
+        storeVisualizer.handleToggleAiVisualizerModePerSong(Boolean((config as { aiVisualizerModePerSong?: unknown }).aiVisualizerModePerSong));
+    }
     if (has('visualizerOpacity')) {
         storeVisualizer.handleSetVisualizerOpacity(config.visualizerOpacity);
     }

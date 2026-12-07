@@ -235,6 +235,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             visualizerPickerKeepOpen: false,
             setVisualizerPickerKeepOpen: vi.fn(),
             toggleRandomVisualizerModePerSong: vi.fn(),
+            toggleAiVisualizerModePerSong: vi.fn(),
             toggleGlowBlurQuantize: vi.fn(),
             setVisualizerBackgroundMode: vi.fn(),
             setMonetBackgroundTuning: vi.fn(),

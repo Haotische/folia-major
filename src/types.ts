@@ -146,6 +146,13 @@ export interface StoredCustomLyricsFont {
 export interface DualTheme {
   light: Theme;
   dark: Theme;
+  /**
+   * The lyric visualizer an AI generation picked for this song (one of the builtin mode ids in
+   * types/visualizerModes.ts), shared by the light and dark sides like wordColors. Absent on
+   * themes no model picked a style for (default, custom, cover-derived and older cached themes);
+   * the player only applies it while the AI per-song style setting is on.
+   */
+  visualizerMode?: VisualizerMode;
 }
 
 export type ThemeMode = 'default' | 'ai' | 'custom';

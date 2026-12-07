@@ -23,6 +23,11 @@ const THEME_JSON_SCHEMA = {
     type: 'object',
     additionalProperties: false,
     properties: {
+        visualizerMode: {
+            type: 'string',
+            description: 'The id of the one lyric visualizer style that best fits this song, chosen from the LYRIC VISUALIZER MODE list in the instructions',
+            enum: ['cadenza', 'cappella', 'claddagh', 'classic', 'diorama', 'nebbia', 'fume', 'hanabi', 'lumiere', 'machi', 'metaphor', 'monet', 'partita', 'pendolo', 'sonnet', 'still', 'tempera', 'tilt']
+        },
         light: {
             type: 'object',
             additionalProperties: false,
@@ -88,7 +93,7 @@ const THEME_JSON_SCHEMA = {
             required: ['name', 'description', 'backgroundColor', 'primaryColor', 'accentColor', 'secondaryColor', 'wordColors', 'lyricsIcons']
         }
     },
-    required: ['light', 'dark']
+    required: ['light', 'dark', 'visualizerMode']
 } as const;
 
 const normalizeOpenAIChatCompletionsUrl = (rawUrl?: string) => {
@@ -204,7 +209,29 @@ IMPORTANT for 'wordColors':
 
 IMPORTANT for 'lyricsIcons':
 1. Identify 3-5 visual concepts/objects mentioned in or strongly implied by the source text.
-2. Return them as valid Lucide React icon names (PascalCase, e.g., 'CloudLightning', 'HeartHandshake').`;
+2. Return them as valid Lucide React icon names (PascalCase, e.g., 'CloudLightning', 'HeartHandshake').
+
+LYRIC VISUALIZER MODE:
+Also pick the ONE lyric visualizer (the playback animation style the lyrics are shown with) that best fits this song's mood, energy and genre feel, and return its id as the top-level 'visualizerMode' field — a single value shared by the light and dark themes. Choose ONLY from these ids:
+- "cadenza": lyric fragments scattered across a dreamlike mindscape; fragmented and introspective — abstract, dreamy, inward songs.
+- "cappella": lyrics as playful group-chat message bubbles with avatars and emoji — cheerful, chatty, story-telling songs.
+- "claddagh": lyric lines carried around a slowly rotating ring — cyclical, eternal, longing themes.
+- "classic": the classic karaoke look, words glowing one by one as they are sung — the safe all-purpose choice.
+- "diorama": a 3D miniature stage with particles and a moving camera — immersive, theatrical, spacious songs.
+- "nebbia": handwriting appearing in fog on a rainy night window — melancholic, rainy, intimate ballads.
+- "fume": the whole lyric typeset as a newspaper article, the camera gliding through the text — literary, narrative, calm songs.
+- "hanabi": a Japanese lyric-PV look with bold colour-block text and fireworks over a rising world — festive, energetic, celebratory songs.
+- "lumiere": cinematic film scenes with staged light and camera moves per paragraph — emotional, grand, movie-like songs.
+- "machi": a miniature 3D street corner at night, lyrics lighting up on shop signs and LED screens — nostalgic city-night songs.
+- "metaphor": experimental ink blobs and halftone print graphics with hard-cut shots — avant-garde, abstract, intellectual songs.
+- "monet": a soft impressionist painting built around the cover portrait with a scrolling lyric rail — romantic, gentle, painterly songs.
+- "partita": lyrics flowing through elegant multi-column cloud steps with glowing words — classical, airy, graceful songs.
+- "pendolo": clockwork gears, dials and a pendulum keeping time with the music — rhythmic, precise, mechanical-feeling songs.
+- "sonnet": poetic film shots with dissolves and framed compositions — lyrical, poetic, heartfelt songs.
+- "still": completely static text with no animation and no background — very quiet, fragile, minimal songs.
+- "tempera": a compiled storyboard collage of bold poster-like print shots — artistic, graphic, design-driven songs.
+- "tilt": lyric lines leaning at a tilt, splitting and confiding — intimate, confessional, diary-like songs.
+Judge by the source text's emotion and imagery and by the tempo/genre feel it implies. When nothing stands out, use "classic".`;
 
     const schemaPrompt = includeSchemaText ? `
 Response MUST be a valid JSON object. Do not include markdown formatting like \`\`\`json. Just the raw JSON.

@@ -107,6 +107,7 @@ export const APPEARANCE_DESTINATIONS = {
     'subtitle_upcoming_lyrics_blur': { config: 'subtitleUpcomingLyricsBlur' },
     // src/stores/useVisualizerAssetStore.ts
     // src/stores/useVisualizerSettingsStore.ts
+    'ai_visualizer_mode_per_song': { config: 'aiVisualizerModePerSong' },
     'background_opacity': { config: 'backgroundOpacity' },
     'disable_visualizer_geometric_background': { config: 'disableVisualizerGeometricBackground' },
     'disable_visualizer_vignette': { config: 'disableVisualizerVignette' },

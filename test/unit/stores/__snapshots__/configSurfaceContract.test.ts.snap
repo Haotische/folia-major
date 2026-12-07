@@ -2,6 +2,7 @@
 
 exports[`config surface contract > keeps every field of the exportable visual config 1`] = `
 [
+  "aiVisualizerModePerSong",
   "backgroundOpacity",
   "cadenzaTuning",
   "cappellaTuning",
@@ -77,6 +78,7 @@ exports[`config surface contract > keeps every field of the exportable visual co
 
 exports[`config surface contract > keeps every field of the synced visual settings document 1`] = `
 [
+  "aiVisualizerModePerSong",
   "backgroundOpacity",
   "cadenzaTuning",
   "cappellaTuning",

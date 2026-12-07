@@ -1,4 +1,5 @@
-import type { DualTheme, Theme } from '../types';
+import type { DualTheme, Theme, VisualizerMode } from '../types';
+import { isBuiltinVisualizerMode } from '../types/visualizerModes';
 
 // src/services/themeSanitizer.ts
 // ESM sanitizer used by browser, API handlers, and workers.
@@ -151,13 +152,22 @@ export const sanitizeTheme = (
     };
 };
 
+// A generated visualizer mode is kept only when it names a builtin style; anything else (an
+// invented id, a mod's mode, a non-string) drops the field and leaves the rest of the theme be.
+const normalizeVisualizerMode = (value: unknown): VisualizerMode | undefined => (
+    isBuiltinVisualizerMode(value) ? value : undefined
+);
+
 export const sanitizeDualTheme = (
     value: unknown,
     fallbackTheme: DualTheme = FALLBACK_AI_DUAL_THEME,
 ): DualTheme => {
     const source = isRecord(value) ? value : {};
+    const visualizerMode = normalizeVisualizerMode(source.visualizerMode)
+        ?? normalizeVisualizerMode(fallbackTheme.visualizerMode);
     return {
         light: sanitizeTheme(source.light, fallbackTheme.light),
         dark: sanitizeTheme(source.dark, fallbackTheme.dark),
+        ...(visualizerMode ? { visualizerMode } : {}),
     };
 };

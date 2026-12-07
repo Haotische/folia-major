@@ -946,7 +946,9 @@ export default {
     "connecting": "Menghubungkan",
     "disconnected": "Terputus",
     "randomVisualizerModePerSongOn": "Animasi lirik acak untuk setiap lagu diaktifkan",
-    "randomVisualizerModePerSongOff": "Animasi lirik acak untuk setiap lagu dinonaktifkan"
+    "randomVisualizerModePerSongOff": "Animasi lirik acak untuk setiap lagu dinonaktifkan",
+    "aiVisualizerModePerSongOn": "Animasi lirik AI untuk setiap lagu diaktifkan",
+    "aiVisualizerModePerSongOff": "Animasi lirik AI untuk setiap lagu dinonaktifkan"
   },
   "commandPalette": {
     "placeholder": "Ketik perintah atau cari...",
@@ -1197,6 +1199,7 @@ export default {
       "video-layer-toggle": { "title": "Lapisan video di belakang lirik", "description": "Tampilkan atau sembunyikan lapisan video tanpa suara di belakang lirik" },
       "video-layer-pick": { "title": "Lapisan video: pilih video lokal", "description": "Pilih video lokal untuk diputar di belakang lirik" },
       "visualizer-toggle-random-per-song": { "title": "Visualizer acak tiap lagu", "description": "Alihkan mode animasi lirik acak tiap pergantian lagu" },
+      "visualizer-toggle-ai-per-song": { "title": "Visualizer AI tiap lagu", "description": "Biarkan tema AI tiap lagu memilih mode animasi lirik" },
       "visualizer-machi-camera-bar": { "title": "Machi: Jendela bidik", "description": "Tampilkan atau sembunyikan bilah jendela bidik Machi di halaman pemutar untuk mengatur tampilan, fokus, bukaan, dan gerakan kamera" },
       "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Ganti pemandangan jendela", "description": "Ganti apa yang ada di luar jendela Nebbia: jalan malam, Laut Mimpi Berpendar, atau latar; kaca depan tetap seperti semula" },
       "visualizer-nebbia-glass-cycle": { "title": "Nebbia: Ganti kaca depan", "description": "Ganti kaca di depan jendela Nebbia antara hujan, embun, dan salju" },
@@ -4238,6 +4241,8 @@ export default {
     "autoSwitchSongTheme": "Ganti Tema Otomatis",
     "autoSwitchSongThemeDesc": "Secara otomatis menerapkan tema AI yang di-cache. Ini saling eksklusif dengan mengutamakan tema kustom.",
     "autoGenerateSongTheme": "Buat tema otomatis untuk lagu yang diputar",
+    "aiAutoVisualizerMode": "AI memilih gaya lirik otomatis",
+    "aiAutoVisualizerModeDesc": "Tema AI setiap lagu juga memilih gaya animasi lirik yang paling cocok. Pilihan gaya Anda sendiri tetap disimpan dan kembali dipakai bila lagu tidak punya pilihan AI.",
     "themeGenerationSource": "Sumber Pembuatan Tema",
     "themeGenerationSourceAi": "Inferensi AI",
     "themeGenerationSourceCover": "Warna Sampul",
@@ -4440,6 +4445,7 @@ export default {
     "importItemCount": "{{count}} item",
     "importFieldTuningOf": "pengaturan {{name}}",
     "importFieldRandomMode": "Visualizer acak per lagu",
+    "importFieldAiVisualizerMode": "Visualizer AI per lagu",
     "importFieldLyricsFontStyle": "Gaya font lirik",
     "importFieldLyricsFontScale": "Ukuran font lirik",
     "importFieldLyricsFallback": "Font cadangan lirik",

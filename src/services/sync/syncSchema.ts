@@ -49,6 +49,7 @@ const parseSyncedVisualSettings = (value: Record<string, unknown>): SyncedVisual
     if (typeof value.followSystemTheme === 'boolean') settings.followSystemTheme = value.followSystemTheme;
     if (typeof value.visualizerMode === 'string' && value.visualizerMode.trim()) settings.visualizerMode = value.visualizerMode;
     if (typeof value.randomVisualizerModePerSong === 'boolean') settings.randomVisualizerModePerSong = value.randomVisualizerModePerSong;
+    if (typeof value.aiVisualizerModePerSong === 'boolean') settings.aiVisualizerModePerSong = value.aiVisualizerModePerSong;
     if (Array.isArray(value.randomVisualizerModes)) settings.randomVisualizerModes = normalizeRandomVisualizerModes(value.randomVisualizerModes);
     if (value.visualizerBackgroundMode === null) settings.visualizerBackgroundMode = null;
     else if (isVisualizerBackgroundMode(value.visualizerBackgroundMode)) settings.visualizerBackgroundMode = value.visualizerBackgroundMode;

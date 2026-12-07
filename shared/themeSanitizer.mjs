@@ -34,6 +34,38 @@ export const FALLBACK_AI_DUAL_THEME = {
   dark: FALLBACK_DARK_THEME,
 };
 
+// The builtin lyric visualizer ids a generated theme may name in its top-level 'visualizerMode'.
+// Mirrors BUILTIN_VISUALIZER_MODES in src/types/visualizerModes.ts (the authority); this file is
+// plain JS shared with the serverless handlers, so it keeps its own copy — keep the two in sync.
+export const BUILTIN_VISUALIZER_MODE_IDS = [
+  'cadenza',
+  'cappella',
+  'claddagh',
+  'classic',
+  'diorama',
+  'nebbia',
+  'fume',
+  'hanabi',
+  'lumiere',
+  'machi',
+  'metaphor',
+  'monet',
+  'partita',
+  'pendolo',
+  'sonnet',
+  'still',
+  'tempera',
+  'tilt',
+];
+
+const BUILTIN_VISUALIZER_MODE_ID_SET = new Set(BUILTIN_VISUALIZER_MODE_IDS);
+
+// A generated visualizer mode is kept only when it names a builtin style; anything else (an
+// invented id, a mod's mode, a non-string) drops the field and leaves the rest of the theme be.
+export const normalizeVisualizerMode = (value) => (
+  typeof value === 'string' && BUILTIN_VISUALIZER_MODE_ID_SET.has(value) ? value : undefined
+);
+
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 const normalizeHexColorCandidate = (value) => {
@@ -129,8 +161,11 @@ export const sanitizeTheme = (value, fallbackTheme) => {
 
 export const sanitizeDualTheme = (value, fallbackTheme = FALLBACK_AI_DUAL_THEME) => {
   const source = isRecord(value) ? value : {};
+  const visualizerMode = normalizeVisualizerMode(source.visualizerMode)
+    ?? normalizeVisualizerMode(fallbackTheme.visualizerMode);
   return {
     light: sanitizeTheme(source.light, fallbackTheme.light),
     dark: sanitizeTheme(source.dark, fallbackTheme.dark),
+    ...(visualizerMode ? { visualizerMode } : {}),
   };
 };

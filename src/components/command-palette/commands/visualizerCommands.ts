@@ -175,6 +175,7 @@ export const visualizerCommands: CommandPaletteCommand[] = [
         execute: () => openPerfCheck(),
     }),
     createToggleCommand('visualizer-toggle-random-per-song', 'visualizer', 'Random visualizer for every song', 'Toggle a random lyric animation mode whenever the song changes', ['random visualizer', 'random animation', 'per song', '随机歌词动画', '每首歌随机动画'], context => context.visualizer.toggleRandomVisualizerModePerSong()),
+    createToggleCommand('visualizer-toggle-ai-per-song', 'visualizer', 'AI visualizer for every song', 'Let each song’s AI theme pick the lyric animation mode', ['ai visualizer', 'ai animation', 'ai theme', 'per song', 'AI歌词动画', 'AI选择歌词样式', '每首歌AI动画'], context => context.visualizer.toggleAiVisualizerModePerSong()),
     {
         id: 'background-monet-full-overlay',
         group: 'visualizer',

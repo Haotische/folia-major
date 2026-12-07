@@ -36,6 +36,7 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     visualizerMode: storeVisualizer.visualizerMode,
     randomVisualizerModePerSong: storeVisualizer.randomVisualizerModePerSong,
     randomVisualizerModes: storeVisualizer.randomVisualizerModes,
+    aiVisualizerModePerSong: storeVisualizer.aiVisualizerModePerSong,
     visualizerBackgroundMode: storeVisualizer.visualizerBackgroundMode,
     backgroundOpacity: storeVisualizer.backgroundOpacity,
     // The other three legs of background.common, alongside the opacity above. The local OBS browser

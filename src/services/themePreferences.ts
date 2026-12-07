@@ -74,6 +74,8 @@ export const applyStoredAnimationIntensityToTheme = (theme: Theme): Theme => ({
 export const applyStoredAnimationIntensityToDualTheme = (dualTheme: DualTheme): DualTheme => ({
     light: applyStoredAnimationIntensityToTheme(dualTheme.light),
     dark: applyStoredAnimationIntensityToTheme(dualTheme.dark),
+    // The AI-picked lyric style rides on the pair, not on a side; rebuilding the pair must not drop it.
+    ...(dualTheme.visualizerMode ? { visualizerMode: dualTheme.visualizerMode } : {}),
 });
 
 export const readStoredThemeAutoSwitchEnabled = () => {

@@ -139,6 +139,7 @@ import { useLocalLibraryCatalog } from './hooks/useLocalLibraryCatalog';
 import { usePlaybackVisualizerBridge } from './components/app/playback/bridges/usePlaybackVisualizerBridge';
 import { useLyricReadHead } from './components/app/playback/bridges/useLyricReadHead';
 import { useRandomVisualizerMode } from './hooks/useRandomVisualizerMode';
+import { useAiVisualizerMode } from './hooks/useAiVisualizerMode';
 import { useObsBrowserSourcePublisher } from './hooks/useObsBrowserSourcePublisher';
 import { useLyricApiPublisher } from './hooks/useLyricApiPublisher';
 import { useSessionRestoreController } from './components/app/playback/restore/useSessionRestoreController';
@@ -505,6 +506,9 @@ export default function App() {
         randomVisualizerModePerSong,
         randomVisualizerModes,
         handleSetVisualizerMode,
+        aiVisualizerModePerSong,
+        aiVisualizerModeOverride,
+        handleSetAiVisualizerModeOverride,
     } = useVisualizerSettingsStore(useShallow(selectVisualizerSettingsSnapshot));
 
     useElectronDisplaySleepBlocker(
@@ -703,6 +707,16 @@ export default function App() {
         handleSongThemeAutoGenerateChange,
         handleThemeGenerationSourceChange,
     } = themeController;
+    // The current song's AI theme may carry a lyric style it picked: shown instead of the user's
+    // own style for that song, without ever overwriting their stored choice.
+    useAiVisualizerMode({
+        enabled: aiVisualizerModePerSong,
+        aiTheme,
+        hasLocalAiTheme: themeSourceModel.hasLocalAiTheme,
+        override: aiVisualizerModeOverride,
+        setOverride: handleSetAiVisualizerModeOverride,
+    });
+
     // Folium: publish what is on screen to the main process (runtime snapshot
     // for main-side mods and the export service).
     useFoliumHostBridge(theme, isDaylight);

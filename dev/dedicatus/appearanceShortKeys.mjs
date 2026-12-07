@@ -235,6 +235,7 @@ export const APPEARANCE_SHORT_KEYS = [
     'config.playerHeaderBlur=phb',
     'config.randomVisualizerModePerSong=rvms',
     'config.randomVisualizerModes=rvm',
+    'config.aiVisualizerModePerSong=avm',
     'config.scratchpadHandleStyle=sphs',
     'config.showHarmonySubtitle=shs',
     'config.showSubtitleTranslation=sst',

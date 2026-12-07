@@ -88,6 +88,7 @@ export const STORAGE_KEYS = [
     'provider:netease:cookie',
     'provider:qq:cookie',
     'web:active_online_provider_id',
+    'web:ai_visualizer_mode_per_song',
     'web:add_to_playlist_last_folia_playlist',
     'web:add_to_playlist_last_pane',
     'web:always_show_main_window_titlebar',

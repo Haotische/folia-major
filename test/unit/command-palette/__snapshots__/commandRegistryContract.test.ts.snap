@@ -312,6 +312,7 @@ exports[`command palette registry contract > keeps the registered command order 
   "visualizer-toggle-glow-blur-quantize",
   "perf-check-run",
   "visualizer-toggle-random-per-song",
+  "visualizer-toggle-ai-per-song",
   "background-monet-full-overlay",
   "background-monet-half-gradient",
   "background-common",

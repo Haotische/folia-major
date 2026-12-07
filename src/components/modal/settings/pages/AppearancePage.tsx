@@ -33,6 +33,7 @@ const O = {
     themePark: option(THEME, 'openThemePark', 'options.openThemePark'),
     autoSwitch: option(SONG_THEME, 'autoSwitchSongTheme', 'options.autoSwitchSongTheme'),
     autoGenerate: option(SONG_THEME, 'autoGenerateSongTheme', 'options.autoGenerateSongTheme'),
+    aiVisualizerMode: option(SONG_THEME, 'aiVisualizerMode', 'options.aiAutoVisualizerMode'),
     source: option(SONG_THEME, 'themeGenerationSource', 'options.themeGenerationSource'),
     preferCustom: option(SONG_THEME, 'preferCustomTheme', 'options.preferCustomTheme'),
 
@@ -53,6 +54,8 @@ const AppearancePage: React.FC = () => {
     })));
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
     const randomEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
+    const aiVisualizerModePerSong = useVisualizerSettingsStore(state => state.aiVisualizerModePerSong);
+    const handleToggleAiVisualizerModePerSong = useVisualizerSettingsStore(state => state.handleToggleAiVisualizerModePerSong);
     const nativeBlurEnabled = usePlayerChromeSettingsStore(state => state.enablePlayerPageNativeBlur);
 
     return (
@@ -112,6 +115,9 @@ const AppearancePage: React.FC = () => {
                         <Toggle checked={themeControls.songThemeAutoGenerateEnabled} onChange={themeControls.onToggleSongThemeAutoGenerate} />
                     </Row>
                 </Reveal>
+                <Row option={O.aiVisualizerMode} note={t('options.aiAutoVisualizerModeDesc')}>
+                    <Toggle checked={aiVisualizerModePerSong} onChange={handleToggleAiVisualizerModePerSong} />
+                </Row>
                 <Row
                     option={O.source}
                     note={t(themeControls.themeGenerationSource === 'cover' ? 'options.themeGenerationSourceCoverDesc' : 'options.themeGenerationSourceAiDesc')}

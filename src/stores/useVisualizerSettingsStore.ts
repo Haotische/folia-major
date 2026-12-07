@@ -44,6 +44,14 @@ type OwnSettingsState = {
     visualizerMode: VisualizerMode;
     randomVisualizerModePerSong: boolean;
     randomVisualizerModes: RandomVisualizerMode[];
+    /** Let each song's AI theme pick the lyric style, applied through the override below. */
+    aiVisualizerModePerSong: boolean;
+    /**
+     * The style the current song's AI theme picked, or null. Session-only on purpose: it is the
+     * effective mode the renderer reads (ahead of `visualizerMode`), never the user's own stored
+     * choice, so nothing here is persisted and the manual preference survives every song change.
+     */
+    aiVisualizerModeOverride: VisualizerMode | null;
     /** Snap animated glow blur radii to a bounded set. See components/visualizer/wordGlow.ts. */
     glowBlurQuantize: boolean;
     /** 智能动感模式, shared by every visualizer and background that draws beat FX: no one style's tuning. */
@@ -59,6 +67,8 @@ type OwnSettingsState = {
     handleSetVisualizerMode: (mode: VisualizerMode, options?: SetVisualizerModeOptions) => void;
     handleToggleRandomVisualizerModePerSong: (enable: boolean, options?: { notify?: boolean }) => void;
     handleSetRandomVisualizerModes: (modes: readonly VisualizerMode[]) => void;
+    handleToggleAiVisualizerModePerSong: (enable: boolean, options?: { notify?: boolean }) => void;
+    handleSetAiVisualizerModeOverride: (mode: VisualizerMode | null) => void;
     handleToggleGlowBlurQuantize: (enable: boolean) => void;
     handleSetSmartBeat: (patch: SmartBeatPatch) => void;
 };
@@ -124,6 +134,8 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
     visualizerMode: readStoredVisualizerMode(),
     randomVisualizerModePerSong: getStoredBoolean('random_visualizer_mode_per_song', false),
     randomVisualizerModes: readStoredRandomVisualizerModes(),
+    aiVisualizerModePerSong: getStoredBoolean('ai_visualizer_mode_per_song', true),
+    aiVisualizerModeOverride: null,
     glowBlurQuantize: readStoredGlowBlurQuantize(),
     smartBeat: readStoredSmartBeatSettings(),
     handleSetSmartBeat: (patch) => {
@@ -220,6 +232,22 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
         setStoredString(RANDOM_VISUALIZER_MODES_STORAGE_KEY, JSON.stringify(next));
         set({ randomVisualizerModes: next });
     },
+    handleToggleAiVisualizerModePerSong: (enable, options) => {
+        setStoredBoolean('ai_visualizer_mode_per_song', enable);
+        // Turning the feature off also lifts whatever style the current song's theme had applied.
+        set(enable ? { aiVisualizerModePerSong: true } : { aiVisualizerModePerSong: false, aiVisualizerModeOverride: null });
+        if (options?.notify !== false) {
+            setStatusMessage({
+                type: 'info',
+                text: i18n.t(`status.aiVisualizerModePerSong${enable ? 'On' : 'Off'}`),
+            });
+        }
+    },
+    handleSetAiVisualizerModeOverride: (mode) => {
+        if (get().aiVisualizerModeOverride !== mode) {
+            set({ aiVisualizerModeOverride: mode });
+        }
+    },
     handleToggleGlowBlurQuantize: (enable) => {
         if (typeof window !== 'undefined') {
             localStorage.setItem(GLOW_BLUR_QUANTIZE_STORAGE_KEY, String(enable));
@@ -253,6 +281,10 @@ export const selectVisualizerSettingsSnapshot = (state: VisualizerSettingsState)
     randomVisualizerModePerSong: state.randomVisualizerModePerSong,
     randomVisualizerModes: state.randomVisualizerModes,
     handleSetRandomVisualizerModes: state.handleSetRandomVisualizerModes,
+    handleToggleAiVisualizerModePerSong: state.handleToggleAiVisualizerModePerSong,
+    aiVisualizerModePerSong: state.aiVisualizerModePerSong,
+    aiVisualizerModeOverride: state.aiVisualizerModeOverride,
+    handleSetAiVisualizerModeOverride: state.handleSetAiVisualizerModeOverride,
     smartBeat: state.smartBeat,
     visualizerBackgroundMode: state.visualizerBackgroundMode,
     visualizerFrameRate: state.visualizerFrameRate,
@@ -263,4 +295,9 @@ export const selectVisualizerSettingsSnapshot = (state: VisualizerSettingsState)
 // Module-level handle for the assembly layer; an action needs no subscription.
 export const handleSetVisualizerMode = (mode: VisualizerMode, options?: SetVisualizerModeOptions) => (
     useVisualizerSettingsStore.getState().handleSetVisualizerMode(mode, options)
+);
+
+/** The style the player actually shows: the current song's AI-picked style while one is applied, else the user's own stored choice. */
+export const selectEffectiveVisualizerMode = (state: VisualizerSettingsState): VisualizerMode => (
+    state.aiVisualizerModeOverride ?? state.visualizerMode
 );
