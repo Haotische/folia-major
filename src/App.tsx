@@ -151,7 +151,6 @@ import { isLibrarySearchCollection, resolveCommandPaletteSearchSource, resolveSe
 import { useOnlineProviderAccountStore } from './stores/useOnlineProviderAccountStore';
 import { useShallow } from 'zustand/react/shallow';
 import { clampMediaVolume, toSafeRemoteUrl } from './utils/appPlaybackHelpers';
-import { useFullScreenHeight } from './utils/fullScreenHeight';
 import { shownLoopMode } from './utils/loopMode';
 import { hasLoopedToStart } from './services/playedTrackCache';
 import { getOnlineProviderIdForSong, isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from './utils/appPlaybackGuards';
@@ -2457,9 +2456,6 @@ export default function App() {
     // 首页墙透出来的 visualizer 加模糊（bravais「墙后的画面」，stage 报告；只在首页墙露着时）。
     const libraryBackdropBlur = useLibraryPlayerOcclusionStore(state => selectLibraryPlayerBackdrop(state).blur);
     const blursVisualizerBackdrop = resolveVisualizerBackdropBlur({ shouldRevealHomeSurface, backdropBlur: libraryBackdropBlur });
-    // 全屏背景层的实测物理屏高（iOS standalone 下 fixed 高度短一截时才有值，见 utils/fullScreenHeight）。
-    const fullScreenHeight = useFullScreenHeight();
-
     // The two automix decks are identical and interchangeable. Every handler below ignores the
     // deck that is not currently active, so a track fading out in the background can never drive
     // the progress bar, the duration, the queue, or the player state.
@@ -2884,20 +2880,18 @@ export default function App() {
                 弹窗、命令面板、浮动控件和标题栏按钮都是它的兄弟节点，不在作用域内。 */}
             {/* The visualizer is away while the wall covers it. When it is taken down and put
                 back, and when it comes up in a fade of this layer, is wallLayer.ts's. */}
-            {/* 播放页与首页时这层改用 fixed：根盒（AppShell）被 env(safe-area-inset-*) 钉在安全区里，
-                absolute 只能铺满根盒，刘海屏上状态栏和两侧会露出底色；fixed 相对布局视口，
-                index.html 开了 viewport-fit=cover 后即整块物理屏，背景边到边。首页时墙本身仍在
-                安全区的根盒里，只有这层背景铺满，墙上透出的画面与状态栏、小横条的带连成一片。
-                其余视图恢复 absolute，几何不变。z 序和兄弟层关系不动。
-                高度另走 visualizerBackdropStyle 的第二参（实测物理屏高 px）：iOS standalone 下
-                fixed 的 inset 拉伸高度停在物理屏高 − 约 62pt，100vh / 100dvh 真机实测同为短
-                口径、无效，改由 useFullScreenHeight 用 window.screen 实测（无短缺时为 null，
-                不设 height，桌面与普通浏览器零变化）。 */}
+            {/* 播放页与首页时这层只在横屏改用 fixed（landscape: 变体，旋转实时切换）：根盒（AppShell）
+                被 env(safe-area-inset-*) 钉在安全区里，absolute 只能铺满根盒，横屏时刘海一侧与
+                两侧会露出底色；fixed 相对布局视口，index.html 开了 viewport-fit=cover 后即整块
+                物理屏，背景边到边。竖屏保持 absolute 铺根盒（原始几何）：竖屏下 iOS standalone
+                会把 fixed 的高度裁掉一截（约 62pt），背景到不了物理屏底，100vh 与 JS 实测屏高
+                真机实测都无效，故竖屏不做全屏。首页时墙本身仍在安全区的根盒里，横屏只有这层
+                背景铺满。其余视图也是 absolute，几何不变。z 序和兄弟层关系不动。 */}
             <div
-                className={`${currentView === 'player' || currentView === 'home' ? 'fixed' : 'absolute'} inset-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
+                className={`${currentView === 'player' || currentView === 'home' ? 'absolute landscape:fixed' : 'absolute'} inset-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
                 data-testid="player-visual-surface"
                 data-library-backdrop-blur={blursVisualizerBackdrop || undefined}
-                style={visualizerBackdropStyle(blursVisualizerBackdrop, currentView === 'player' || currentView === 'home' ? fullScreenHeight : null)}
+                style={visualizerBackdropStyle(blursVisualizerBackdrop)}
                 onClick={handleContainerClick}
             >
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>

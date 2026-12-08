@@ -1197,7 +1197,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             transition={shellTransition}
             data-folia-keyboard-window="true"
             data-ponder-page-scope={activeTab === 'help' ? 'help-page' : 'settings-page'}
-            className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-8 sm:px-5 sm:py-12"
+            // 顶距在原 py 基础上叠 env(safe-area-inset-top)：开了 viewport-fit=cover 后这层 fixed
+            // 铺的是整块物理屏，灵动岛机型上居中的窗口会顶进状态栏、「搜索设置」与时钟重叠；
+            // 垫上安全区后内容从安全区下方开始。桌面/Electron 下 env() 为 0，顶距与原来一致。
+            // 遮罩仍是 inset-0 全屏（style 的 backgroundColor 画满），只动内容盒的顶边。
+            className="fixed inset-0 z-[100] flex items-center justify-center px-4 pb-8 pt-[calc(2rem_+_env(safe-area-inset-top,0px))] sm:px-5 sm:pb-12 sm:pt-[calc(3rem_+_env(safe-area-inset-top,0px))]"
             style={{ backgroundColor: overlayBackground }}
             onMouseDown={handleOverlayMouseDown}
             onClick={(event) => handleBackdropClose(event, onClose)}

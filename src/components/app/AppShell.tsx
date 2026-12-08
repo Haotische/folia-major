@@ -15,7 +15,6 @@ import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettin
 import { useNativeTrafficLights } from '../../hooks/useNativeTrafficLights';
 import { useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { resolveUiZoomFactor } from '../../utils/uiZoom';
-import { useFullScreenHeight } from '../../utils/fullScreenHeight';
 import {
     CLICK_THROUGH_MEDIA_CONTROLS_GAP,
     CLICK_THROUGH_PIN_BUTTON_WIDTH,
@@ -79,8 +78,6 @@ const AppShell: React.FC<AppShellProps> = ({
 }) => {
     const { t } = useTranslation();
     const layoutRootRef = useRef<HTMLDivElement>(null);
-    // 全屏底的实测物理屏高（iOS standalone 下 fixed 高度短一截时才有值，见 utils/fullScreenHeight）。
-    const fullScreenHeight = useFullScreenHeight();
     usePlayerOverlayRoot(layoutRootRef, isPlayerView, { top: usesCustomWindowChrome ? TITLEBAR_REVEAL_HEIGHT : 0, right: 0, bottom: 0, left: 0 });
     usePlayerOverlayReservation('window-titlebar-reveal', 'window', titlebarRevealArea, usesCustomWindowChrome);
     // Light or dark and the theme, for the shared parts that colour themselves wherever they open (a dialog's sheet).
@@ -223,8 +220,8 @@ const AppShell: React.FC<AppShellProps> = ({
                 ...appStyle,
                 // 根盒钉在安全区里：index.html 开了 viewport-fit=cover 后布局视口是整块物理屏，
                 // 这里用 env() 把根盒收回安全区，几何与开 cover 之前一致（无刘海设备 env() 为 0，无变化）；
-                // 背景层（播放页的两层、首页的 player-visual-surface）自己用 fixed 铺满整屏，
-                // 纯色页面则靠根盒的第一个子元素垫一层同色全屏底（见下）。
+                // 背景层（播放页的两层、首页的 player-visual-surface）横屏时自己用 fixed 铺满整屏，
+                // 横屏的纯色页面则靠根盒的第一个子元素垫一层同色全屏底（见下，仅横屏）。
                 // width/height 置 auto 是为了让左右、上下两组 env() 同时生效（w-full/h-full 会让一侧被忽略）；
                 // env() 不被支持时这几行整体失效，落回类名里的 inset-0 + w-full/h-full，即原行为。
                 top: 'env(safe-area-inset-top, 0px)',
@@ -239,17 +236,16 @@ const AppShell: React.FC<AppShellProps> = ({
                 boxShadow: showTransparentWindowBorder ? 'inset 0 0 0 1px rgba(255,255,255,0.24)' : undefined,
             }}
         >
-            {/* 全屏底：根盒钉在安全区里，盒外的带（状态栏、小横条处）本来露出 body 的 #09090b，
-                纯色页面（设置、登录）在日光模式下会看出黑带接缝。垫一层与根盒同色的 fixed 底：
-                取 appStyle 已算好的 backgroundColor，主题、日光、换歌都跟着变（body 的静态色跟不住）；
-                透明背景时它同为 transparent，不挡桌面壁纸。负 z 只保证它在一切内容之下。
-                高度另给实测物理屏高（useFullScreenHeight）：iOS standalone 下 fixed 的 inset
-                拉伸高度停在物理屏高 − 约 62pt，100vh / 100dvh 真机实测同为短口径、无效，只靠
-                inset-0 的话这层底本身就到不了物理屏底；测不到短缺时为 null、不设 height。 */}
+            {/* 全屏底（仅横屏，landscape: 变体随旋转实时切换）：根盒钉在安全区里，横屏时盒外的带
+                （刘海一侧）本来露出 body 的 #09090b，纯色页面（设置、登录）在日光模式下会看出黑带
+                接缝。垫一层与根盒同色的 fixed 底：取 appStyle 已算好的 backgroundColor，主题、
+                日光、换歌都跟着变（body 的静态色跟不住）；透明背景时它同为 transparent，不挡桌面
+                壁纸。负 z 只保证它在一切内容之下。竖屏不出现这层：竖屏下 fixed 铺不到物理屏底
+                （iOS standalone 裁高，100vh 与 JS 实测屏高真机实测都无效），带区按原始样子露 body 色。 */}
             <div
                 aria-hidden
-                className="pointer-events-none fixed inset-0 -z-10 transition-colors duration-500"
-                style={{ backgroundColor: appStyle.backgroundColor, height: fullScreenHeight ?? undefined }}
+                className="pointer-events-none fixed inset-0 -z-10 hidden transition-colors duration-500 landscape:block"
+                style={{ backgroundColor: appStyle.backgroundColor }}
             />
             {usesCustomWindowChrome && (
                 <div className="absolute top-0 left-0 right-0 z-[9999] h-8 pointer-events-none">

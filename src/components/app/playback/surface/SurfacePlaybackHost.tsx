@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { isMainAppSurface } from '../../../../utils/appSurface';
-import { useFullScreenHeight } from '../../../../utils/fullScreenHeight';
 import { attachSurfaceBox } from './surfaceMount';
 import { setSurfaceBoxShown } from './surfaceShowing';
 
@@ -20,7 +19,6 @@ interface SurfacePlaybackHostProps {
 
 const SurfacePlaybackHost: React.FC<SurfacePlaybackHostProps> = ({ visible }) => {
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const fullScreenHeight = useFullScreenHeight();
 
     useEffect(() => {
         const host = hostRef.current;
@@ -48,15 +46,13 @@ const SurfacePlaybackHost: React.FC<SurfacePlaybackHostProps> = ({ visible }) =>
     return (
         <div
             ref={hostRef}
-            // 显示时（只在播放页）改用 fixed 铺满整块物理屏，和 player-visual-surface 一致：
-            // 根盒被钉在安全区里，absolute 只能铺满根盒，刘海屏边缘会露出底色。
-            // 高度另给实测物理屏高（useFullScreenHeight）：iOS standalone 下 fixed 的 inset
-            // 拉伸高度停在物理屏高 − 约 62pt，100vh / 100dvh 真机实测同为短口径、无效；测不到
-            // 短缺时为 null、不设 height（同 playerVisualizerBackdrop）。
-            // 隐藏时保持 absolute，即今天的几何，源按原尺寸量这块盒子不受影响。
-            className={`${visible ? 'fixed' : 'absolute'} inset-0 z-0 pointer-events-none`}
+            // 显示时（只在播放页）只在横屏改用 fixed 铺满整块物理屏，和 player-visual-surface
+            // 一致：根盒被钉在安全区里，absolute 只能铺满根盒，横屏时刘海一侧会露出底色。
+            // 竖屏保持 absolute（原始几何）：竖屏下 iOS standalone 会把 fixed 高度裁掉一截，
+            // 100vh 与 JS 实测屏高真机实测都无效。隐藏时同样 absolute，源按原尺寸量这块盒子不受影响。
+            className={`${visible ? 'absolute landscape:fixed' : 'absolute'} inset-0 z-0 pointer-events-none`}
             data-testid="surface-playback-host"
-            style={{ visibility: visible ? 'visible' : 'hidden', height: visible ? (fullScreenHeight ?? undefined) : undefined }}
+            style={{ visibility: visible ? 'visible' : 'hidden' }}
             aria-hidden
         />
     );
