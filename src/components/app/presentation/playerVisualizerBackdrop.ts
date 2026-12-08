@@ -43,15 +43,21 @@ export const resolveVisualizerBackdropBlur = ({
 const BLURRED: CSSProperties = Object.freeze({ filter: `blur(${LIBRARY_BACKDROP_BLUR_PX}px)`, transition: 'filter 300ms ease' });
 const SHARP: CSSProperties = Object.freeze({ transition: 'filter 300ms ease' });
 // iOS standalone（主屏幕 PWA）+ viewport-fit=cover 下，fixed 元素的 inset 拉伸高度会停在
-// 「物理屏高 − 约 62pt」（WebKit 237961 类行为；innerHeight、100dvh 同口径），只有 100vh 给
-// 完整的物理屏高。播放页 / 首页这层用 fixed 铺满时单给 height: 100vh（top 已定，竖向过约束时
-// bottom 被忽略），背景才真正到物理屏底；其余视图这层是 absolute 铺根盒，不加。
-const BLURRED_FULL_BLEED: CSSProperties = Object.freeze({ ...BLURRED, height: '100vh' });
-const SHARP_FULL_BLEED: CSSProperties = Object.freeze({ ...SHARP, height: '100vh' });
+// 「物理屏高 − 约 62pt」（WebKit 237961 类行为），真机实测 100vh / 100dvh 也是同一短口径、
+// 分毫未变，CSS 单位解决不了。播放页 / 首页这层用 fixed 铺满时，高度改由 useFullScreenHeight
+// 实测的物理屏高（px 数）显式传入（top 已定，竖向过约束时 bottom 被忽略），背景才真正到物理
+// 屏底；测不到短缺（桌面、普通浏览器）时传 null，不设 height。其余视图这层是 absolute 铺根盒，
+// 同样不传。带高度的样式按（模糊, 高度）缓存一份，保持引用稳定。
+let fullBleedCache: { blurred: boolean; height: number; style: CSSProperties } | null = null;
 
 /** player-visual-surface 的内联样式（引用稳定，不让 App 每次渲染都换一个 style 对象）。 */
-export const visualizerBackdropStyle = (blurred: boolean, fullBleed = false): CSSProperties => (
-    fullBleed
-        ? (blurred ? BLURRED_FULL_BLEED : SHARP_FULL_BLEED)
-        : (blurred ? BLURRED : SHARP)
-);
+export const visualizerBackdropStyle = (blurred: boolean, fullBleedHeight: number | null = null): CSSProperties => {
+    const base = blurred ? BLURRED : SHARP;
+    if (fullBleedHeight === null) return base;
+    if (fullBleedCache && fullBleedCache.blurred === blurred && fullBleedCache.height === fullBleedHeight) {
+        return fullBleedCache.style;
+    }
+    const style: CSSProperties = Object.freeze({ ...base, height: fullBleedHeight });
+    fullBleedCache = { blurred, height: fullBleedHeight, style };
+    return style;
+};

@@ -15,6 +15,7 @@ import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettin
 import { useNativeTrafficLights } from '../../hooks/useNativeTrafficLights';
 import { useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { resolveUiZoomFactor } from '../../utils/uiZoom';
+import { useFullScreenHeight } from '../../utils/fullScreenHeight';
 import {
     CLICK_THROUGH_MEDIA_CONTROLS_GAP,
     CLICK_THROUGH_PIN_BUTTON_WIDTH,
@@ -78,6 +79,8 @@ const AppShell: React.FC<AppShellProps> = ({
 }) => {
     const { t } = useTranslation();
     const layoutRootRef = useRef<HTMLDivElement>(null);
+    // 全屏底的实测物理屏高（iOS standalone 下 fixed 高度短一截时才有值，见 utils/fullScreenHeight）。
+    const fullScreenHeight = useFullScreenHeight();
     usePlayerOverlayRoot(layoutRootRef, isPlayerView, { top: usesCustomWindowChrome ? TITLEBAR_REVEAL_HEIGHT : 0, right: 0, bottom: 0, left: 0 });
     usePlayerOverlayReservation('window-titlebar-reveal', 'window', titlebarRevealArea, usesCustomWindowChrome);
     // Light or dark and the theme, for the shared parts that colour themselves wherever they open (a dialog's sheet).
@@ -240,12 +243,13 @@ const AppShell: React.FC<AppShellProps> = ({
                 纯色页面（设置、登录）在日光模式下会看出黑带接缝。垫一层与根盒同色的 fixed 底：
                 取 appStyle 已算好的 backgroundColor，主题、日光、换歌都跟着变（body 的静态色跟不住）；
                 透明背景时它同为 transparent，不挡桌面壁纸。负 z 只保证它在一切内容之下。
-                高度另给 100vh：iOS standalone 下 fixed 的 inset 拉伸高度停在物理屏高 − 约 62pt，
-                只靠 inset-0 的话这层底本身就到不了物理屏底（真机实测底部仍露 body 色）。 */}
+                高度另给实测物理屏高（useFullScreenHeight）：iOS standalone 下 fixed 的 inset
+                拉伸高度停在物理屏高 − 约 62pt，100vh / 100dvh 真机实测同为短口径、无效，只靠
+                inset-0 的话这层底本身就到不了物理屏底；测不到短缺时为 null、不设 height。 */}
             <div
                 aria-hidden
                 className="pointer-events-none fixed inset-0 -z-10 transition-colors duration-500"
-                style={{ backgroundColor: appStyle.backgroundColor, height: '100vh' }}
+                style={{ backgroundColor: appStyle.backgroundColor, height: fullScreenHeight ?? undefined }}
             />
             {usesCustomWindowChrome && (
                 <div className="absolute top-0 left-0 right-0 z-[9999] h-8 pointer-events-none">

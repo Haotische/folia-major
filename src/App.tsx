@@ -151,6 +151,7 @@ import { isLibrarySearchCollection, resolveCommandPaletteSearchSource, resolveSe
 import { useOnlineProviderAccountStore } from './stores/useOnlineProviderAccountStore';
 import { useShallow } from 'zustand/react/shallow';
 import { clampMediaVolume, toSafeRemoteUrl } from './utils/appPlaybackHelpers';
+import { useFullScreenHeight } from './utils/fullScreenHeight';
 import { shownLoopMode } from './utils/loopMode';
 import { hasLoopedToStart } from './services/playedTrackCache';
 import { getOnlineProviderIdForSong, isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from './utils/appPlaybackGuards';
@@ -2456,6 +2457,8 @@ export default function App() {
     // 首页墙透出来的 visualizer 加模糊（bravais「墙后的画面」，stage 报告；只在首页墙露着时）。
     const libraryBackdropBlur = useLibraryPlayerOcclusionStore(state => selectLibraryPlayerBackdrop(state).blur);
     const blursVisualizerBackdrop = resolveVisualizerBackdropBlur({ shouldRevealHomeSurface, backdropBlur: libraryBackdropBlur });
+    // 全屏背景层的实测物理屏高（iOS standalone 下 fixed 高度短一截时才有值，见 utils/fullScreenHeight）。
+    const fullScreenHeight = useFullScreenHeight();
 
     // The two automix decks are identical and interchangeable. Every handler below ignores the
     // deck that is not currently active, so a track fading out in the background can never drive
@@ -2886,13 +2889,15 @@ export default function App() {
                 index.html 开了 viewport-fit=cover 后即整块物理屏，背景边到边。首页时墙本身仍在
                 安全区的根盒里，只有这层背景铺满，墙上透出的画面与状态栏、小横条的带连成一片。
                 其余视图恢复 absolute，几何不变。z 序和兄弟层关系不动。
-                高度另走 visualizerBackdropStyle 的 fullBleed（height: 100vh）：iOS standalone 下
-                fixed 的 inset 拉伸高度停在物理屏高 − 约 62pt，底部会露 body 底色（真机实测）。 */}
+                高度另走 visualizerBackdropStyle 的第二参（实测物理屏高 px）：iOS standalone 下
+                fixed 的 inset 拉伸高度停在物理屏高 − 约 62pt，100vh / 100dvh 真机实测同为短
+                口径、无效，改由 useFullScreenHeight 用 window.screen 实测（无短缺时为 null，
+                不设 height，桌面与普通浏览器零变化）。 */}
             <div
                 className={`${currentView === 'player' || currentView === 'home' ? 'fixed' : 'absolute'} inset-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
                 data-testid="player-visual-surface"
                 data-library-backdrop-blur={blursVisualizerBackdrop || undefined}
-                style={visualizerBackdropStyle(blursVisualizerBackdrop, currentView === 'player' || currentView === 'home')}
+                style={visualizerBackdropStyle(blursVisualizerBackdrop, currentView === 'player' || currentView === 'home' ? fullScreenHeight : null)}
                 onClick={handleContainerClick}
             >
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>
