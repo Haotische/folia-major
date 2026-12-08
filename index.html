@@ -2,7 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover 只在横屏开：竖屏带 cover 时 webview 铺满物理屏，底部会留一条
+         页面够不到的黑带、悬浮层还会顶进状态栏；无 cover 时 webview 只占安全区，是原始布局。
+         横屏靠 cover + CSS 里的 landscape: 门控让背景层铺满。下面这个脚本在 App 启动前
+         按方向切换 meta 的这一项，旋转时同步切换，其余参数（width / initial-scale）不动。 -->
+    <script>
+      (function () {
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) {
+          return;
+        }
+        var base = 'width=device-width, initial-scale=1.0';
+        var landscapeQuery = window.matchMedia ? window.matchMedia('(orientation: landscape)') : null;
+        function apply() {
+          var isLandscape = landscapeQuery
+            ? landscapeQuery.matches
+            : window.innerWidth > window.innerHeight;
+          var next = isLandscape ? base + ', viewport-fit=cover' : base;
+          if (meta.getAttribute('content') !== next) {
+            meta.setAttribute('content', next);
+          }
+        }
+        apply();
+        if (landscapeQuery && landscapeQuery.addEventListener) {
+          landscapeQuery.addEventListener('change', apply);
+        }
+        window.addEventListener('orientationchange', apply);
+        var resizeTimer = 0;
+        window.addEventListener('resize', function () {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(apply, 100);
+        });
+      })();
+    </script>
     <meta name="referrer" content="no-referrer" />
     <meta name="description" content="一个动态歌词播放器，支持 AI 主题生成" />
     <meta name="theme-color" content="#09090b" />
