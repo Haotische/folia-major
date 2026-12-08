@@ -1,10 +1,13 @@
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    canRunWebAiConnectionTest,
     generateObsThemeFromLyrics,
     generateThemeFromLyrics,
     isMissingAiApiKeyError,
+    runWebAiConnectionTest,
 } from '@/services/aiText';
+import { useWebAiSettingsStore } from '@/stores/useWebAiSettingsStore';
 import { segmentLyricsWithAi } from '@/services/lyricSegmentationAi';
 
 // test/unit/services/aiTextRequests.test.ts
@@ -109,6 +112,88 @@ describe('a theme from lyrics', () => {
         vi.stubGlobal('window', { electron: { generateTheme: vi.fn().mockRejectedValue(failure) } });
 
         await expect(generateThemeFromLyrics('la la la')).rejects.toBe(failure);
+    });
+
+    describe('with a connection saved in the web settings', () => {
+        afterEach(() => {
+            useWebAiSettingsStore.setState({ presetId: '', apiKey: '', apiUrl: '', model: '', temperature: '' });
+        });
+
+        it('posts to the OpenAI-compatible route with the saved connection, whatever the deployment chose', async () => {
+            stubWebWindow('gemini');
+            useWebAiSettingsStore.setState({
+                presetId: 'deepseek',
+                apiKey: 'user-key',
+                apiUrl: 'https://api.deepseek.com',
+                model: 'deepseek-chat',
+                temperature: '0.9',
+            });
+            const requests = recordFetch(jsonAnswer(THEME_ANSWER));
+
+            await generateThemeFromLyrics('la la la', { isPureMusic: false, songTitle: 'Song' });
+
+            expect(requests).toEqual([{
+                url: '/api/generate-theme_openai',
+                init: {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        lyricsText: 'la la la',
+                        isPureMusic: false,
+                        songTitle: 'Song',
+                        aiConfig: { apiKey: 'user-key', apiUrl: 'https://api.deepseek.com', model: 'deepseek-chat', temperature: 0.9 },
+                    }),
+                },
+            }]);
+        });
+
+        it('sends no aiConfig while no key is saved, so the deployment route answers as before', async () => {
+            stubWebWindow('openai');
+            useWebAiSettingsStore.setState({ presetId: 'deepseek', apiKey: '', apiUrl: 'https://api.deepseek.com', model: '', temperature: '' });
+            const requests = recordFetch(jsonAnswer(THEME_ANSWER));
+
+            await generateThemeFromLyrics('la la la');
+
+            expect(requests).toHaveLength(1);
+            expect(JSON.parse(requests[0].init.body as string)).toEqual({ lyricsText: 'la la la' });
+        });
+    });
+});
+
+describe('the web connection test', () => {
+    it('runs on the web, posts the form values in test mode, and returns the route\'s answer', async () => {
+        stubWebWindow('openai');
+        const requests = recordFetch(jsonAnswer({ ok: true, status: 200, durationMs: 12, model: 'deepseek-chat', text: 'Hello!' }));
+
+        expect(canRunWebAiConnectionTest()).toBe(true);
+        const result = await runWebAiConnectionTest({ apiKey: 'user-key', apiUrl: 'https://api.deepseek.com', model: 'deepseek-chat' });
+
+        expect(result).toEqual({ ok: true, status: 200, durationMs: 12, model: 'deepseek-chat', text: 'Hello!' });
+        expect(requests).toEqual([{
+            url: '/api/generate-theme_openai',
+            init: {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ test: true, aiConfig: { apiKey: 'user-key', apiUrl: 'https://api.deepseek.com', model: 'deepseek-chat' } }),
+            },
+        }]);
+    });
+
+    it('does not run where the desktop bridge is', () => {
+        vi.stubGlobal('window', { electron: { testAiConnection: vi.fn() } });
+
+        expect(canRunWebAiConnectionTest()).toBe(false);
+    });
+
+    it('answers a network failure instead of throwing', async () => {
+        stubWebWindow('openai');
+        vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
+
+        const result = await runWebAiConnectionTest({ apiKey: 'user-key' });
+
+        expect(result.ok).toBe(false);
+        expect(result.errorKind).toBe('network');
+        expect(result.error).toBe('offline');
     });
 });
 

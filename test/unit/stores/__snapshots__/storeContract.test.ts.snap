@@ -256,6 +256,11 @@ exports[`store contract > keeps every localStorage key the stores read or write 
   "wallpaper_entry_confirmed",
   "wallpaper_mac_autohide_dock",
   "wallpaper_mode",
+  "web_ai_api_key",
+  "web_ai_api_model",
+  "web_ai_api_temperature",
+  "web_ai_api_url",
+  "web_ai_provider_preset",
   "web_obs_theme_mode",
   "window_titlebar_side",
 ]

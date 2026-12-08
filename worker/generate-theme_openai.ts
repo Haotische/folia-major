@@ -1,7 +1,7 @@
 import { sendOpenAICompatibleRequest } from '../shared/openAICompatibleRequest.mjs';
 import { budgetFor } from '../shared/ai/aiTasks.mjs';
-import { runAttempts } from '../shared/ai/attemptRunner.mjs';
-import { MAX_ERROR_BODY_CHARS, buildCompatibleBody, exhaustedByReasoning, withErrorHint } from '../shared/ai/compatibleBody.mjs';
+import { runAttempts, walkAttempts } from '../shared/ai/attemptRunner.mjs';
+import { MAX_ERROR_BODY_CHARS, buildCompatibleBody, exhaustedByReasoning, rejectsCompatibleParameter, withErrorHint } from '../shared/ai/compatibleBody.mjs';
 import { getAiAdapter, resolveAiConnection } from '../shared/ai/providerRegistry.mjs';
 import { sanitizeDualTheme } from '../shared/themeSanitizer.mjs';
 
@@ -11,6 +11,129 @@ type WorkerEnv = {
     OPENAI_API_MODEL?: string;
     OPENAI_API_TEMPERATURE?: string;
 };
+
+/**
+ * A connection the window hands this route with one ask: the listener's own, saved in their
+ * browser by the web settings form. Each field wins over the deployment's env value on its own,
+ * and a field left out falls back to it — with one limit on the key, which only ever travels to
+ * the deployment's own address (see openAiWorkerConfigError). The key is only ever forwarded to
+ * the provider — it is never logged and never stored here.
+ */
+type UserAiConfig = {
+    apiKey?: unknown;
+    apiUrl?: unknown;
+    model?: unknown;
+    temperature?: unknown;
+};
+
+/** The connection one ask runs on, after the user's values and the deployment's are merged. */
+export type ResolvedOpenAiWorkerConfig = {
+    apiKey: string;
+    apiUrl: string;
+    model: string;
+    adapterId: string;
+    temperature: number;
+};
+
+// The same field limits the desktop form's connection test validates against.
+const USER_CONFIG_MAX_FIELD_CHARS = { apiKey: 1024, apiUrl: 2048, model: 256 };
+
+const readUserConfigString = (value: unknown, maxLength: number): string => (
+    typeof value === 'string' && value.length <= maxLength ? value.trim() : ''
+);
+
+/** Why a handed-in aiConfig cannot be used, or null when it can. Never names the key itself. */
+export const validateUserAiConfig = (aiConfig: UserAiConfig | null | undefined): string | null => {
+    if (aiConfig === undefined || aiConfig === null) {
+        return null;
+    }
+    if (typeof aiConfig !== 'object') {
+        return 'Invalid aiConfig.';
+    }
+    for (const field of ['apiKey', 'apiUrl', 'model'] as const) {
+        const value = aiConfig[field];
+        if (value !== undefined && (typeof value !== 'string' || value.length > USER_CONFIG_MAX_FIELD_CHARS[field])) {
+            return 'A setting value is too long or has the wrong type.';
+        }
+    }
+    const apiUrl = readUserConfigString(aiConfig.apiUrl, USER_CONFIG_MAX_FIELD_CHARS.apiUrl);
+    if (apiUrl) {
+        let parsed: URL;
+        try {
+            parsed = new URL(apiUrl);
+        } catch {
+            return 'API URL is not a valid URL.';
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return 'API URL must start with http:// or https://.';
+        }
+    }
+    if (aiConfig.temperature !== undefined
+        && (typeof aiConfig.temperature !== 'number' || !Number.isFinite(aiConfig.temperature)
+            || aiConfig.temperature < 0 || aiConfig.temperature > 2)) {
+        return 'Invalid temperature.';
+    }
+    return null;
+};
+
+/**
+ * Merges a handed-in aiConfig over the deployment's env, field by field, and resolves the
+ * connection the same way every other surface does (the address's host picks the adapter; this
+ * route speaks only the OpenAI-compatible protocol, so anything else is the custom adapter).
+ */
+export const resolveOpenAiWorkerConfig = (env: WorkerEnv, aiConfig?: UserAiConfig | null): ResolvedOpenAiWorkerConfig => {
+    const userKey = readUserConfigString(aiConfig?.apiKey, USER_CONFIG_MAX_FIELD_CHARS.apiKey);
+    const apiUrl = readUserConfigString(aiConfig?.apiUrl, USER_CONFIG_MAX_FIELD_CHARS.apiUrl) || env.OPENAI_API_URL;
+    const model = readUserConfigString(aiConfig?.model, USER_CONFIG_MAX_FIELD_CHARS.model) || env.OPENAI_API_MODEL;
+    const connection = resolveAiConnection({
+        AI_PROVIDER: 'openai',
+        OPENAI_API_URL: apiUrl,
+        OPENAI_API_MODEL: model,
+    }, { protocols: ['openai'] });
+    const userTemperature = typeof aiConfig?.temperature === 'number' && Number.isFinite(aiConfig.temperature)
+        && aiConfig.temperature >= 0 && aiConfig.temperature <= 2
+        ? aiConfig.temperature
+        : undefined;
+    const envTemperature = Number.parseFloat(env.OPENAI_API_TEMPERATURE?.trim() || '');
+    const temperature = userTemperature
+        ?? (Number.isFinite(envTemperature) && envTemperature >= 0 && envTemperature <= 2
+            ? envTemperature
+            : DEFAULT_OPENAI_TEMPERATURE);
+    return {
+        apiKey: userKey || env.OPENAI_API_KEY || '',
+        apiUrl: normalizeOpenAIChatCompletionsUrl(apiUrl),
+        model: connection.model,
+        adapterId: connection.adapterId,
+        temperature,
+    };
+};
+
+/**
+ * Why the merged connection must not run even though every value is well-formed, or null when
+ * it may. The deployment's key is only ever sent to the deployment's own address: a handed-in
+ * address that resolves elsewhere has to bring its own key, or the deployment's key would leak
+ * to whoever supplied the address. The connection test spends the key it runs with on a real
+ * ask, so it only ever runs on a handed-in key, never the deployment's.
+ */
+export const openAiWorkerConfigError = (
+    env: WorkerEnv,
+    aiConfig: UserAiConfig | null | undefined,
+    isTest: boolean,
+): string | null => {
+    const userKey = readUserConfigString(aiConfig?.apiKey, USER_CONFIG_MAX_FIELD_CHARS.apiKey);
+    if (isTest && !userKey) {
+        return 'The connection test needs an API key from the settings form.';
+    }
+    const userUrl = readUserConfigString(aiConfig?.apiUrl, USER_CONFIG_MAX_FIELD_CHARS.apiUrl);
+    if (userUrl && !userKey
+        && normalizeOpenAIChatCompletionsUrl(userUrl) !== normalizeOpenAIChatCompletionsUrl(env.OPENAI_API_URL)) {
+        return 'An API key is required when the API URL differs from the server configuration.';
+    }
+    return null;
+};
+
+/** A provider answer can echo the request back; the key must not ride along into a log or a reply. */
+const scrubSecret = (text: string, secret: string): string => (secret ? text.split(secret).join('***') : text);
 
 const DEFAULT_OPENAI_CHAT_COMPLETIONS_URL = 'https://api.openai.com/v1/chat/completions';
 const DEFAULT_OPENAI_TEMPERATURE = 0.7;
@@ -279,8 +402,8 @@ const extractResponseContentText = (message: { content?: unknown; refusal?: unkn
  * next. Any other failure is thrown as the provider's own error line.
  */
 const requestThemeContent = async (
-    { apiUrl, apiKey, model, adapterId, temperature, systemPrompt, sourcePrompt }:
-    { apiUrl: string; apiKey: string; model: string; adapterId: string; temperature: number; systemPrompt: string; sourcePrompt: string; },
+    { apiUrl, apiKey, model, adapterId, temperature, systemPrompt, sourcePrompt, redact }:
+    { apiUrl: string; apiKey: string; model: string; adapterId: string; temperature: number; systemPrompt: string; sourcePrompt: string; redact?: string; },
 ) => {
     const adapter = getAiAdapter(adapterId)!;
     return runAttempts({
@@ -321,8 +444,11 @@ const requestThemeContent = async (
 
             if (!response.ok) {
                 // errorText is for people; errorBody keeps error.param and error.code for the runner.
+                // A handed-in key is scrubbed out of the text: it can be logged and answered with.
                 const rawText = await response.text();
-                const errorText = formatOpenAICompatibleErrorText(response, rawText);
+                const errorText = redact
+                    ? scrubSecret(formatOpenAICompatibleErrorText(response, rawText), redact)
+                    : formatOpenAICompatibleErrorText(response, rawText);
                 // A warning, not an error: the runner may still move on to the next attempt. A final
                 // failure is logged by the handler ("Error generating theme").
                 console.warn(`[ai] theme ${attempt.label} failed: ${errorText}`);
@@ -349,36 +475,164 @@ const requestThemeContent = async (
     });
 };
 
+// The connection test of the web settings form: one "hello" with the handed-in connection,
+// answered in the desktop test's result shape. The reply the model gives costs a few tokens at
+// most; the budget leaves room for a model that still reasons a little (shared/ai/aiTasks.mjs).
+const AI_TEST_PROMPT = 'hello';
+const AI_TEST_MAX_TOKENS = 512;
+const AI_TEST_TIMEOUT_MS = 30_000;
+const AI_TEST_MAX_REPLY_CHARS = 500;
+const AI_TEST_MAX_ERROR_CHARS = 500;
+
+const truncateText = (text: string, limit: number) => (text.length > limit ? `${text.slice(0, limit)}…` : text);
+
+async function handleConnectionTest(config: ResolvedOpenAiWorkerConfig): Promise<Response> {
+    const startedAt = Date.now();
+    const finish = (result: Record<string, unknown>) => Response.json({ durationMs: Date.now() - startedAt, ...result });
+    // What leaves this route is scrubbed of the key it ran with, in the error and in the reply.
+    const scrub = (text: string) => truncateText(scrubSecret(text, config.apiKey), AI_TEST_MAX_ERROR_CHARS);
+
+    if (!config.apiKey) {
+        return finish({ ok: false, errorKind: 'config', error: 'OPENAI_API_KEY is not configured' });
+    }
+
+    const adapter = getAiAdapter(config.adapterId);
+    if (!adapter) {
+        return finish({ ok: false, errorKind: 'config', error: 'Unknown AI provider.' });
+    }
+    try {
+        const { result } = await walkAttempts({
+            adapter,
+            task: 'test',
+            url: config.apiUrl,
+            model: config.model,
+            attempts: adapter.attempts('test', config.model),
+            cache: null,
+            log: (line: string) => console.log(line),
+            send: async (attempt: { label: string; knobs: string[]; params: Record<string, unknown>; reasoningOff: boolean; sendTemperature?: boolean }) => {
+                const response = await sendOpenAICompatibleRequest({
+                    apiUrl: config.apiUrl,
+                    provider: adapter.id,
+                    rejectsFormat: (status: number, errorBody: string, knob: string) => Boolean(
+                        adapter.rejectedParameter
+                            ? adapter.rejectedParameter(status, errorBody, knob)
+                            : rejectsCompatibleParameter(status, errorBody, knob),
+                    ),
+                    body: buildCompatibleBody(adapter, {
+                        task: 'test',
+                        model: config.model,
+                        attempt,
+                        sourcePrompt: AI_TEST_PROMPT,
+                        budget: budgetFor('test', AI_TEST_MAX_TOKENS, attempt),
+                    }),
+                    init: {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${config.apiKey}`,
+                        },
+                        signal: AbortSignal.timeout(AI_TEST_TIMEOUT_MS),
+                    },
+                });
+
+                if (!response.ok) {
+                    const rawText = await response.text();
+                    const errorText = scrub(formatOpenAICompatibleErrorText(response, rawText));
+                    console.warn(`[ai] test ${attempt.label} failed: ${errorText}`);
+                    return withErrorHint(adapter, {
+                        ok: false,
+                        status: response.status,
+                        errorText,
+                        errorBody: rawText.slice(0, MAX_ERROR_BODY_CHARS),
+                    }) as { ok: false; status: number; errorText: string; errorBody: string };
+                }
+
+                const data = await response.json() as {
+                    choices?: Array<{ finish_reason?: string; message?: { content?: unknown; refusal?: unknown; reasoning_content?: unknown; }; }>;
+                    usage?: unknown;
+                };
+                const choice = data.choices?.[0];
+                return {
+                    ok: true,
+                    status: response.status,
+                    content: extractResponseContentText(choice?.message),
+                    exhausted: exhaustedByReasoning(choice, data.usage, adapter),
+                };
+            },
+        });
+
+        if (!result.ok) {
+            return finish({ ok: false, status: result.status, errorKind: 'http', error: scrub(result.errorText ?? `Request failed (${result.status})`) });
+        }
+        const text = typeof result.content === 'string' ? result.content : '';
+        if (!text.trim()) {
+            return finish({
+                ok: true,
+                status: result.status,
+                model: config.model,
+                text: '',
+                emptyReason: result.exhausted ? 'reasoning' : 'empty',
+            });
+        }
+        return finish({
+            ok: true,
+            status: result.status,
+            model: config.model,
+            text: truncateText(scrubSecret(text, config.apiKey), AI_TEST_MAX_REPLY_CHARS),
+        });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return finish({
+            ok: false,
+            errorKind: /timed out|timeout/i.test(message) ? 'timeout' : 'network',
+            error: scrub(message),
+        });
+    }
+}
+
 export async function handleGenerateOpenAITheme(request: Request, env: WorkerEnv) {
     if (request.method !== 'POST') {
         return Response.json({ error: 'Method Not Allowed' }, { status: 405 });
     }
 
     try {
-        const { lyricsText, isPureMusic = false, songTitle } = await request.json() as {
+        const body = await request.json() as {
             lyricsText?: string;
             isPureMusic?: boolean;
             songTitle?: string;
+            aiConfig?: UserAiConfig;
+            test?: boolean;
         };
+
+        const configError = validateUserAiConfig(body.aiConfig);
+        if (body.test === true) {
+            if (configError) {
+                return Response.json({ ok: false, durationMs: 0, errorKind: 'invalid', error: configError });
+            }
+            const refusal = openAiWorkerConfigError(env, body.aiConfig, true);
+            if (refusal) {
+                return Response.json({ ok: false, durationMs: 0, errorKind: 'config', error: refusal });
+            }
+            return await handleConnectionTest(resolveOpenAiWorkerConfig(env, body.aiConfig));
+        }
+        if (configError) {
+            return Response.json({ error: configError }, { status: 400 });
+        }
+        const refusal = openAiWorkerConfigError(env, body.aiConfig, false);
+        if (refusal) {
+            return Response.json({ error: refusal }, { status: 400 });
+        }
+
+        const { lyricsText, isPureMusic = false, songTitle } = body;
 
         if (!lyricsText) {
             return Response.json({ error: 'Missing lyricsText' }, { status: 400 });
         }
 
-        const apiKey = env.OPENAI_API_KEY;
         // The provider comes from the address's host, the same registry the desktop uses; this
         // route speaks only the OpenAI-compatible protocol, so anything else is the custom adapter.
-        const connection = resolveAiConnection({
-            AI_PROVIDER: 'openai',
-            OPENAI_API_URL: env.OPENAI_API_URL,
-            OPENAI_API_MODEL: env.OPENAI_API_MODEL,
-        }, { protocols: ['openai'] });
-        const apiUrl = normalizeOpenAIChatCompletionsUrl(env.OPENAI_API_URL);
-        const model = connection.model;
-        const configuredTemperature = Number.parseFloat(env.OPENAI_API_TEMPERATURE?.trim() || '');
-        const temperature = Number.isFinite(configuredTemperature) && configuredTemperature >= 0 && configuredTemperature <= 2
-            ? configuredTemperature
-            : DEFAULT_OPENAI_TEMPERATURE;
+        const config = resolveOpenAiWorkerConfig(env, body.aiConfig);
+        const { apiKey, apiUrl, model, temperature } = config;
 
         if (!apiKey) {
             console.error('OpenAI API Key is missing in server environment.');
@@ -391,7 +645,8 @@ export async function handleGenerateOpenAITheme(request: Request, env: WorkerEnv
         const sourcePrompt = buildThemeSourcePrompt(snippet, isPureMusic, songTitle);
 
         const content = await requestThemeContent({
-            apiUrl, apiKey, model, adapterId: connection.adapterId, temperature, systemPrompt, sourcePrompt,
+            apiUrl, apiKey, model, adapterId: config.adapterId, temperature, systemPrompt, sourcePrompt,
+            redact: body.aiConfig ? apiKey : undefined,
         });
 
         // Attempt to parse JSON

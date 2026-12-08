@@ -2,6 +2,9 @@ import { DualTheme } from "../types";
 import { applyStoredAnimationIntensityToDualTheme } from "./themePreferences";
 import { sanitizeDualTheme } from "./themeSanitizer";
 import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
+import { resolveAiConnection } from '../../shared/ai/providerRegistry.mjs';
+import { getWebAiUserConfig, type WebAiUserConfig } from "../stores/useWebAiSettingsStore";
+export type { WebAiUserConfig } from "../stores/useWebAiSettingsStore";
 export {
   AI_PROVIDER_PRESETS,
   inferAiProviderFromUrl,
@@ -25,9 +28,11 @@ export {
  * into the settings form, which it hands to the main process to store or to test. On the desktop
  * the main process sends the request, with the service and the key from the user's settings
  * (electron/aiTextClient.cjs, behind the IPC handlers in electron/main.cjs). On the web our
- * serverless routes send it, with the deployment's key (worker/, and api-ts/ built into api/;
- * segmentation in shared/lyricSegmentationService.mjs). Which service the web build uses is the
- * deployment's choice, read by ./runtimeConfig.
+ * serverless routes send it (worker/, and api-ts/ built into api/; segmentation in
+ * shared/lyricSegmentationService.mjs): with the deployment's key, or — once the listener has
+ * saved their own connection in the web settings form — with that connection, which the window
+ * hands the route with the ask and the route forwards without keeping. Which service the web
+ * build uses without a saved connection is the deployment's choice, read by ./runtimeConfig.
  *
  * It lives in src/services/ because the theme controller, the OBS overlay, the lyric segmentation
  * and the settings form all use it, and none of them owns it.
@@ -76,12 +81,15 @@ export const generateThemeFromLyrics = async (
       return sanitizeDualTheme(dualTheme);
     }
 
-    const response = await fetch(themeRoute(getWebAiProvider()), {
+    // A connection the listener saved in the web settings goes to the OpenAI-compatible route
+    // with the ask; without one the deployment's own service and key answer, as before.
+    const webConfig = getWebAiUserConfig();
+    const response = await fetch(themeRoute(webConfig ? 'openai' : getWebAiProvider()), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ lyricsText, ...options }),
+      body: JSON.stringify({ lyricsText, ...options, ...(webConfig ? { aiConfig: webConfig } : {}) }),
     });
 
     if (!response.ok) {
@@ -192,3 +200,52 @@ export const canRunAiConnectionTest = (): boolean => Boolean(window.electron?.te
 export const runAiConnectionTest = (payload: AiConnectionTestPayload): Promise<AiConnectionTestResult> => (
   window.electron!.testAiConnection(payload)
 );
+
+/**
+ * The connection the web settings form's values describe, resolved the same way the desktop form
+ * resolves its own (the address's host picks the adapter), limited to the OpenAI-compatible
+ * protocol because that is the only one our web routes speak. The form reads the adapter's
+ * temperature range, stream support and model hints from the answer, through the presets.
+ */
+export const resolveWebAiConnection = (values: { presetId: string; apiUrl: string; model: string }) => (
+  resolveAiConnection({
+    AI_PROVIDER: 'openai',
+    AI_PROVIDER_PRESET: values.presetId,
+    OPENAI_API_URL: values.apiUrl,
+    OPENAI_API_MODEL: values.model,
+  }, { protocols: ['openai'] })
+);
+
+/** Whether the web connection test can run here: the web build only; the desktop tests through its bridge. */
+export const canRunWebAiConnectionTest = (): boolean => (
+  typeof window !== 'undefined' && !window.electron && typeof fetch === 'function'
+);
+
+/**
+ * The web form's connection test: hands the values currently in the form to our own
+ * OpenAI-compatible route in test mode, which sends one "hello" with them and answers with the
+ * same result shape the desktop test uses. Nothing is saved by testing.
+ */
+export const runWebAiConnectionTest = async (aiConfig: WebAiUserConfig): Promise<AiConnectionTestResult> => {
+  const startedAt = Date.now();
+  try {
+    const response = await fetch(THEME_ROUTES.openai, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ test: true, aiConfig }),
+    });
+
+    const payload = await response.json().catch(() => ({})) as Partial<AiConnectionTestResult>;
+    if (!response.ok) {
+      throw new Error((payload as { error?: string }).error || 'Failed to test AI connection');
+    }
+    return payload as AiConnectionTestResult;
+  } catch (error) {
+    return {
+      ok: false,
+      durationMs: Date.now() - startedAt,
+      errorKind: 'network',
+      error: getErrorMessage(error),
+    };
+  }
+};

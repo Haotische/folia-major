@@ -1,3 +1,5 @@
+import { corsResponseHeaders } from './cors.ts';
+
 // worker/lyric-proxy.ts
 
 /**
@@ -6,34 +8,10 @@
  */
 
 export async function handleLyricProxy(request: Request): Promise<Response> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET,OPTIONS,PATCH,DELETE,POST,PUT',
-    'Access-Control-Allow-Headers': [
-      'X-CSRF-Token',
-      'X-Requested-With',
-      'Accept',
-      'Accept-Version',
-      'Content-Length',
-      'Content-MD5',
-      'Content-Type',
-      'Date',
-      'X-Api-Version',
-      'KG-Rec',
-      'KG-RC',
-      'KG-CLIENTTIMEMS',
-      'mid',
-      'x-router',
-    ].join(', '),
-  };
   const ignoredForwardHeaders = ['host', 'connection', 'content-length', 'origin', 'referer'];
   const isAllowedLyricProxyHost = (hostname: string): boolean =>
     hostname === 'qq.com' || hostname.endsWith('.qq.com') ||
     hostname === 'kugou.com' || hostname.endsWith('.kugou.com');
-
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
 
   const url = new URL(request.url);
   const targetUrlStr = url.searchParams.get('url');
@@ -41,7 +19,7 @@ export async function handleLyricProxy(request: Request): Promise<Response> {
   if (!targetUrlStr) {
     return new Response(JSON.stringify({ error: 'Missing url parameter' }), {
       status: 400,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...corsResponseHeaders(request), 'Content-Type': 'application/json' },
     });
   }
 
@@ -55,7 +33,7 @@ export async function handleLyricProxy(request: Request): Promise<Response> {
     if (!isAllowed) {
       return new Response(JSON.stringify({ error: 'Forbidden: Domain not allowed' }), {
         status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...corsResponseHeaders(request), 'Content-Type': 'application/json' },
       });
     }
 
@@ -82,7 +60,7 @@ export async function handleLyricProxy(request: Request): Promise<Response> {
     const responseHeaders = new Headers(response.headers);
     
     // Add CORS headers to the response
-    Object.entries(corsHeaders).forEach(([key, val]) => {
+    Object.entries(corsResponseHeaders(request)).forEach(([key, val]) => {
       responseHeaders.set(key, val);
     });
 
@@ -95,7 +73,7 @@ export async function handleLyricProxy(request: Request): Promise<Response> {
     console.error('Cloudflare Worker Proxy request failed:', error);
     return new Response(JSON.stringify({ error: 'Proxy request failed', details: String(error) }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...corsResponseHeaders(request), 'Content-Type': 'application/json' },
     });
   }
 }

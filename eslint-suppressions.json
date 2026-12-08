@@ -12820,7 +12820,7 @@
   },
   "worker/index.ts": {
     "@stylistic/indent": {
-      "count": 38
+      "count": 31
     },
     "@stylistic/quotes": {
       "count": 15
@@ -12828,7 +12828,7 @@
   },
   "worker/lyric-proxy.ts": {
     "@stylistic/indent": {
-      "count": 78
+      "count": 55
     }
   },
   "worker/qq.ts": {

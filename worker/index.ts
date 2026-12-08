@@ -1,4 +1,5 @@
 import { Buffer } from "buffer";
+import { corsPreflight, withCors } from "./cors.ts";
 import { handleGenerateTheme } from "./generate-theme.ts";
 import { handleGenerateOpenAITheme } from "./generate-theme_openai.ts";
 import { handleLyricProxy } from "./lyric-proxy.ts";
@@ -32,8 +33,20 @@ type Env = {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    // The Capacitor app calls these APIs from https://localhost, so every
+    // /api/* answer carries CORS headers and OPTIONS is answered here.
+    // Static assets keep their original response untouched.
+    const preflight = corsPreflight(request);
+    if (preflight) {
+      return preflight;
+    }
     const url = new URL(request.url);
+    const response = await route(request, env, url);
+    return url.pathname.startsWith('/api/') ? withCors(request, response) : response;
+  },
+};
 
+async function route(request: Request, env: Env, url: URL): Promise<Response> {
     if (url.pathname === "/api/generate-theme") {
       return handleGenerateTheme(request, env);
     }
@@ -65,5 +78,4 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
-  },
-};
+}

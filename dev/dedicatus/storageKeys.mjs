@@ -348,6 +348,11 @@ export const STORAGE_KEYS = [
     'web:wallpaper_entry_confirmed',
     'web:wallpaper_mac_autohide_dock',
     'web:wallpaper_mode',
+    'web:web_ai_api_key',
+    'web:web_ai_api_model',
+    'web:web_ai_api_temperature',
+    'web:web_ai_api_url',
+    'web:web_ai_provider_preset',
     'web:web_obs_theme_mode',
     'web:window_titlebar_side',
     // Folium 2.0 S2（2026-11-14）：各音源的状态（启用 / 只用于匹配 / 停用）和合规预案里被接管的短 id 归谁，都在主进程的 mod-system store 里。

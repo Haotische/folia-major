@@ -58,6 +58,7 @@ import { selectLyricSettingsSnapshot, useLyricSettingsStore } from '../../stores
 import { selectTypographySettingsSnapshot, useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
 import { selectPlayerChromeSettingsSnapshot, usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 import { selectThemeSettingsSnapshot, useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
+import { useWebAiSettingsStore } from '../../stores/useWebAiSettingsStore';
 import { selectDesktopSettingsSnapshot, useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
 import { setNavidromeEnabledState, useLibraryStore } from '../../stores/useLibraryStore';
@@ -436,8 +437,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     const savedAiApiKey = savedElectronAiCredentials.AI_PROVIDER === 'openai'
         ? savedElectronAiCredentials.OPENAI_API_KEY
         : savedElectronAiCredentials.GEMINI_API_KEY;
+    // On the web the status follows the key saved in this browser (stores/useWebAiSettingsStore).
+    // The route still falls back to the deployment's own key when a request carries none, but the
+    // window cannot see that key, so it does not claim the AI source is configured for it.
+    const webAiApiKey = useWebAiSettingsStore(state => state.apiKey);
     const aiApiKeyStatus: 'loading' | 'configured' | 'missing' = !isElectronRuntime
-        ? 'configured'
+        ? (webAiApiKey.trim() ? 'configured' : 'missing')
         : !electronSettingsLoaded
             ? 'loading'
             : savedAiApiKey
