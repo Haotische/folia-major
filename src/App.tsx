@@ -2885,12 +2885,14 @@ export default function App() {
                 absolute 只能铺满根盒，刘海屏上状态栏和两侧会露出底色；fixed 相对布局视口，
                 index.html 开了 viewport-fit=cover 后即整块物理屏，背景边到边。首页时墙本身仍在
                 安全区的根盒里，只有这层背景铺满，墙上透出的画面与状态栏、小横条的带连成一片。
-                其余视图恢复 absolute，几何不变。z 序和兄弟层关系不动。 */}
+                其余视图恢复 absolute，几何不变。z 序和兄弟层关系不动。
+                高度另走 visualizerBackdropStyle 的 fullBleed（height: 100vh）：iOS standalone 下
+                fixed 的 inset 拉伸高度停在物理屏高 − 约 62pt，底部会露 body 底色（真机实测）。 */}
             <div
                 className={`${currentView === 'player' || currentView === 'home' ? 'fixed' : 'absolute'} inset-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
                 data-testid="player-visual-surface"
                 data-library-backdrop-blur={blursVisualizerBackdrop || undefined}
-                style={visualizerBackdropStyle(blursVisualizerBackdrop)}
+                style={visualizerBackdropStyle(blursVisualizerBackdrop, currentView === 'player' || currentView === 'home')}
                 onClick={handleContainerClick}
             >
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>

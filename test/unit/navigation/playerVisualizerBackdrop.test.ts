@@ -61,4 +61,14 @@ describe('visualizer blur behind the library wall', () => {
         expect(visualizerBackdropStyle(true).filter).toBe(`blur(${LIBRARY_BACKDROP_BLUR_PX}px)`);
         expect(visualizerBackdropStyle(false).filter).toBeUndefined();
     });
+
+    it('gives the fixed (player/home) layer a 100vh height, and only that layer', () => {
+        // iOS standalone 下 fixed 的 inset 拉伸高度停在物理屏高 − 约 62pt，100vh 才到屏底。
+        expect(visualizerBackdropStyle(false, true)).toBe(visualizerBackdropStyle(false, true));
+        expect(visualizerBackdropStyle(false, true).height).toBe('100vh');
+        expect(visualizerBackdropStyle(true, true).height).toBe('100vh');
+        expect(visualizerBackdropStyle(true, true).filter).toBe(`blur(${LIBRARY_BACKDROP_BLUR_PX}px)`);
+        expect(visualizerBackdropStyle(false).height).toBeUndefined();
+        expect(visualizerBackdropStyle(true).height).toBeUndefined();
+    });
 });

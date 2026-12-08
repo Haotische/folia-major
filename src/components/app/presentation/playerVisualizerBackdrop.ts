@@ -42,6 +42,16 @@ export const resolveVisualizerBackdropBlur = ({
 
 const BLURRED: CSSProperties = Object.freeze({ filter: `blur(${LIBRARY_BACKDROP_BLUR_PX}px)`, transition: 'filter 300ms ease' });
 const SHARP: CSSProperties = Object.freeze({ transition: 'filter 300ms ease' });
+// iOS standalone（主屏幕 PWA）+ viewport-fit=cover 下，fixed 元素的 inset 拉伸高度会停在
+// 「物理屏高 − 约 62pt」（WebKit 237961 类行为；innerHeight、100dvh 同口径），只有 100vh 给
+// 完整的物理屏高。播放页 / 首页这层用 fixed 铺满时单给 height: 100vh（top 已定，竖向过约束时
+// bottom 被忽略），背景才真正到物理屏底；其余视图这层是 absolute 铺根盒，不加。
+const BLURRED_FULL_BLEED: CSSProperties = Object.freeze({ ...BLURRED, height: '100vh' });
+const SHARP_FULL_BLEED: CSSProperties = Object.freeze({ ...SHARP, height: '100vh' });
 
 /** player-visual-surface 的内联样式（引用稳定，不让 App 每次渲染都换一个 style 对象）。 */
-export const visualizerBackdropStyle = (blurred: boolean): CSSProperties => (blurred ? BLURRED : SHARP);
+export const visualizerBackdropStyle = (blurred: boolean, fullBleed = false): CSSProperties => (
+    fullBleed
+        ? (blurred ? BLURRED_FULL_BLEED : SHARP_FULL_BLEED)
+        : (blurred ? BLURRED : SHARP)
+);
