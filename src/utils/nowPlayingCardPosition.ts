@@ -1,6 +1,8 @@
 // Geometry shared by the card settings store and its drag controller; no UI dependencies.
+import type { SafeAreaInsets } from './safeAreaInsets';
+
 export type NowPlayingCardPosition = { x: number; y: number };
-export type CardViewport = { width: number; height: number; cardWidth: number; cardHeight: number };
+export type CardViewport = { width: number; height: number; cardWidth: number; cardHeight: number; insets?: SafeAreaInsets };
 const MARGIN = 24;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -11,12 +13,26 @@ export const normalizeNowPlayingCardPosition = (value: unknown): NowPlayingCardP
     return { x: clamp(point.x, 0, 1), y: clamp(point.y, 0, 1) };
 };
 
-export const cardPositionBounds = ({ width, height, cardWidth, cardHeight }: CardViewport) => ({
-    left: Math.min(MARGIN, Math.max(0, (width - cardWidth) / 2)),
-    top: Math.min(MARGIN, Math.max(0, (height - cardHeight) / 2)),
-    right: Math.max(Math.min(MARGIN, Math.max(0, (width - cardWidth) / 2)), width - cardWidth - MARGIN),
-    bottom: Math.max(Math.min(MARGIN, Math.max(0, (height - cardHeight) / 2)), height - cardHeight - MARGIN),
-});
+export const cardPositionBounds = ({ width, height, cardWidth, cardHeight, insets }: CardViewport) => {
+    // The drag range is the viewport shrunk by the safe-area insets: the card is position:fixed,
+    // so with viewport-fit=cover its coordinates span the whole physical screen and it could
+    // otherwise be parked under the notch or the home indicator. No insets (desktop, tests)
+    // keeps the original geometry exactly.
+    const insetLeft = insets?.left ?? 0;
+    const insetTop = insets?.top ?? 0;
+    const usableWidth = Math.max(0, width - insetLeft - (insets?.right ?? 0));
+    const usableHeight = Math.max(0, height - insetTop - (insets?.bottom ?? 0));
+    const side = Math.min(MARGIN, Math.max(0, (usableWidth - cardWidth) / 2));
+    const vertical = Math.min(MARGIN, Math.max(0, (usableHeight - cardHeight) / 2));
+    const left = insetLeft + side;
+    const top = insetTop + vertical;
+    return {
+        left,
+        top,
+        right: Math.max(left, insetLeft + usableWidth - cardWidth - MARGIN),
+        bottom: Math.max(top, insetTop + usableHeight - cardHeight - MARGIN),
+    };
+};
 
 export const clampCardPoint = (point: NowPlayingCardPosition, viewport: CardViewport) => {
     const bounds = cardPositionBounds(viewport);

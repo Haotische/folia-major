@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type PointerEvent, type KeyboardEve
 import { useMotionValue, type MotionValue } from 'framer-motion';
 import { useStageSettingsStore } from '../../../../stores/useStageSettingsStore';
 import { clampCardPoint, relativeCardPosition, resolveCardPoint, type CardViewport, type NowPlayingCardPosition } from '../../../../utils/nowPlayingCardPosition';
+import { getSafeAreaInsets } from '../../../../utils/safeAreaInsets';
 import { useNowPlayingCardLayoutStore } from './nowPlayingCardLayoutStore';
 
 // Pointer-frequency positions stay in MotionValues; only Save writes the settings store.
@@ -25,6 +26,9 @@ export const useNowPlayingCardPosition = (
         width: window.innerWidth, height: window.innerHeight,
         cardWidth: frame.current?.offsetWidth ?? size.width,
         cardHeight: frame.current?.offsetHeight ?? size.height,
+        // The card is fixed against the layout viewport, which viewport-fit=cover stretches to
+        // the physical screen; the clamp range has to stop at the safe area instead.
+        insets: getSafeAreaInsets(),
     });
     const move = (point: NowPlayingCardPosition) => {
         const clamped = clampCardPoint(point, viewport());

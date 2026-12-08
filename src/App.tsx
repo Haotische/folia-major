@@ -2881,8 +2881,13 @@ export default function App() {
                 弹窗、命令面板、浮动控件和标题栏按钮都是它的兄弟节点，不在作用域内。 */}
             {/* The visualizer is away while the wall covers it. When it is taken down and put
                 back, and when it comes up in a fade of this layer, is wallLayer.ts's. */}
+            {/* 播放页与首页时这层改用 fixed：根盒（AppShell）被 env(safe-area-inset-*) 钉在安全区里，
+                absolute 只能铺满根盒，刘海屏上状态栏和两侧会露出底色；fixed 相对布局视口，
+                index.html 开了 viewport-fit=cover 后即整块物理屏，背景边到边。首页时墙本身仍在
+                安全区的根盒里，只有这层背景铺满，墙上透出的画面与状态栏、小横条的带连成一片。
+                其余视图恢复 absolute，几何不变。z 序和兄弟层关系不动。 */}
             <div
-                className={`absolute inset-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
+                className={`${currentView === 'player' || currentView === 'home' ? 'fixed' : 'absolute'} inset-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
                 data-testid="player-visual-surface"
                 data-library-backdrop-blur={blursVisualizerBackdrop || undefined}
                 style={visualizerBackdropStyle(blursVisualizerBackdrop)}

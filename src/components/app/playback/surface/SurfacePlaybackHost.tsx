@@ -46,7 +46,10 @@ const SurfacePlaybackHost: React.FC<SurfacePlaybackHostProps> = ({ visible }) =>
     return (
         <div
             ref={hostRef}
-            className="absolute inset-0 z-0 pointer-events-none"
+            // 显示时（只在播放页）改用 fixed 铺满整块物理屏，和 player-visual-surface 一致：
+            // 根盒被钉在安全区里，absolute 只能铺满根盒，刘海屏边缘会露出底色。
+            // 隐藏时保持 absolute，即今天的几何，源按原尺寸量这块盒子不受影响。
+            className={`${visible ? 'fixed' : 'absolute'} inset-0 z-0 pointer-events-none`}
             data-testid="surface-playback-host"
             style={{ visibility: visible ? 'visible' : 'hidden' }}
             aria-hidden

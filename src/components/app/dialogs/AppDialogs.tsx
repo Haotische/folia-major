@@ -27,7 +27,9 @@ const AppDialogs: React.FC<AppDialogsProps> = ({ model }) => {
     return (
         <>
             {createPortal(
-                <div className="pointer-events-none fixed inset-x-0 top-[30px] z-[210] grid justify-items-center px-4">
+                // top 在 30px 之外再叠安全区顶距：viewport-fit=cover 后 fixed 的顶边是物理屏顶，
+                // 不叠的话 toast 会钻到灵动岛下面。无刘海设备 env() 为 0，位置不变。
+                <div className="pointer-events-none fixed inset-x-0 top-[calc(30px_+_env(safe-area-inset-top,0px))] z-[210] grid justify-items-center px-4">
                     <AnimatePresence>
                         {statusToast && <StatusToast key={statusToast.toastKey} toast={statusToast} />}
                     </AnimatePresence>

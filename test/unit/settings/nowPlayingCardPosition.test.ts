@@ -33,6 +33,20 @@ describe('now playing card positions', () => {
         expect(clampCardPoint({ x: -1000, y: -1000 }, viewport)).toEqual({ x: 24, y: 24 });
         expect(clampCardPoint({ x: 5000, y: 5000 }, viewport)).toEqual({ x: 876, y: 712 });
     });
+    it('shrinks the drag range by the safe-area insets', () => {
+        const notched = { ...viewport, insets: { top: 47, right: 0, bottom: 34, left: 0 } };
+        expect(cardPositionBounds(notched)).toEqual({ left: 24, top: 71, right: 876, bottom: 678 });
+        expect(clampCardPoint({ x: -1000, y: -1000 }, notched)).toEqual({ x: 24, y: 71 });
+        expect(clampCardPoint({ x: 5000, y: 5000 }, notched)).toEqual({ x: 876, y: 678 });
+        expect(resolveCardPoint({ x: 1, y: 1 }, notched, 32)).toEqual({ x: 876, y: 678 });
+        expect(relativeCardPosition({ x: 876, y: 678 }, notched)).toEqual({ x: 1, y: 1 });
+        const landscape = { ...viewport, insets: { top: 0, right: 47, bottom: 21, left: 47 } };
+        expect(cardPositionBounds(landscape)).toEqual({ left: 71, top: 24, right: 829, bottom: 691 });
+    });
+    it('treats zero insets exactly like no insets', () => {
+        expect(cardPositionBounds({ ...viewport, insets: { top: 0, right: 0, bottom: 0, left: 0 } }))
+            .toEqual(cardPositionBounds(viewport));
+    });
     it('preserves relative placement when resized and when the card changes width', () => {
         const saved = relativeCardPosition({ x: 876, y: 712 }, viewport);
         expect(saved).toEqual({ x: 1, y: 1 });
